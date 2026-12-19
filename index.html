@@ -674,7 +674,14 @@ $("bAll").onclick=function(){saveFile("all.json",JSON.stringify(payload(true),nu
 $("bCopy").onclick=function(){copyText(JSON.stringify(payload(false),null,2))};
 $("bPaste").onclick=function(){var t=$("pasteBox").value;extractObjs(t).forEach(o=>{merge(JSON.parse(o))});persist();renderList();phRender();$("pasteBox").value=""};
 anInit();load();tallyLoad();initAll();whoUI();stats();renderChips();renderForm();tick();setInterval(tick,1000);gpsStart();teamRender();
-if(!st.who)showWho();
+// Agar member edition hai toh auto-select karlo
+if(CONFIG.edition === "member") {
+    st.who = CONFIG.members[0].name; // Pehla member apne aap select ho jayega
+    whoUI();
+    $("who").hidden = true;
+} else if(!st.who) {
+    showWho();
+}
 </script>
 </body>
 </html>
