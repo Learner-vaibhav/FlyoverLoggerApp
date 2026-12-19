@@ -603,6 +603,9 @@ function tallyOpen(){
   [].forEach.call($("tallyBody").querySelectorAll(".minus"),function(b){b.onclick=function(){if((TY[b.dataset.m]||0)>0){TY[b.dataset.m]--;tallySave();tallyUpd(b.dataset.m)}}});
   $("tally").hidden=false;
 }
+var _saveEntry=save;
+save=function(){var n0=st.db.length;_saveEntry();if(st.tallyUsed&&st.db.length>n0){TY={};tallySave();st.tallyUsed=false;}};
+
 function teamRender(){
   if(CONFIG.edition!=="admin"){$("team").hidden=true;return}
   var rows=MEMBERS.map(function(m){
@@ -642,12 +645,23 @@ $("appName").textContent=CONFIG.appName;
 $("edTag").textContent=CONFIG.edition.toUpperCase();
 $("appSub").textContent=CONFIG.project;
 function initAll(){
-  st.ph=JSON.parse(localStorage.getItem(CONFIG.storageKey+"_ph")||"[]");st.pp=JSON.parse(localStorage.getItem(CONFIG.storageKey+"_pp")||"{}");
-  st.who=localStorage.getItem(CONFIG.storageKey+"_who")||"";
+  st.ph=JSON.parse(localStorage.getItem(CONFIG.storageKey+"_ph")||"[]");
+  st.pp=JSON.parse(localStorage.getItem(CONFIG.storageKey+"_pp")||"{}");
+  
+  // FIX: Admin ke liye direct Vaibhav set rahega, member ke liye storage se ya selection
+  if(CONFIG.edition==="admin"){
+    st.who="Vaibhav";
+  } else {
+    try{st.who=localStorage.getItem(CONFIG.storageKey+"_who")||""}catch(e){}
+    if(st.who&&!MEMBERS.some(function(m){return m.name===st.who}))st.who="";
+  }
+  
   applyTheme(localStorage.getItem(CONFIG.storageKey+"_theme")||"blueprint");
   var o='<option value="">All members</option>';MEMBERS.forEach(function(m){o+="<option>"+esc(m.name)+"</option>"});
   ["fMem","aMem","eMem"].forEach(function(i){$(i).innerHTML=o});
+  whoUI();
 }
+
 $("fType").innerHTML='<option value="">All types</option>'+Object.keys(SCHEMA).map(k=>'<option value="'+k+'">'+SCHEMA[k].label+'</option>').join("");
 $("fDate").value=dstr(new Date());$("eDate").value=dstr(new Date());
 $("fDate").onchange=$("fType").onchange=$("fMem").onchange=renderList;
@@ -657,7 +671,10 @@ $("bCancel").onclick=function(){st.edit=null;renderForm()};
 $("gpsRow").onclick=function(){var g=gpsNow();if(g){$("f_lat").value=g.lat;$("f_lon").value=g.lon}};
 [].forEach.call($("nav").children,function(b){b.onclick=function(){go(b.dataset.s)}});
 $("whoBtn").onclick=showWho;
-$("bWhoClose").onclick=function(){if(st.who)$("who").hidden=true};
+$("bWhoClose").onclick=function(){
+  if(CONFIG.edition!=="admin"&&!st.who){toast("Pehle apna naam chuno");return}
+  $("who").hidden=true;
+};
 $("bPhoto").onclick=function(){$("ppFile").click()};
 $("ppFile").onchange=function(e){var f=e.target.files[0];if(f)setPhoto(f)};
 $("bCam").onclick=function(){if(!cam.on)camStart();else{var v=$("vid");if(v.videoWidth)stampSave(v,v.videoWidth,v.videoHeight,"cam")}};
@@ -666,22 +683,17 @@ $("bSwitch").onclick=camSwitch;
 $("pFile").onchange=function(e){var f=e.target.files[0];if(!f)return;var im=new Image();im.onload=function(){stampSave(im,im.width,im.height,"file")};im.src=URL.createObjectURL(f)};
 $("tallyRow").onclick=tallyOpen;
 $("tallyClose").onclick=function(){$("tally").hidden=true};
-$("tallyFill").onclick=function(){tallyKeys().forEach(k=>{$("f_"+k.k).value=TY[k.k]||0});$("tally").hidden=true;};
+$("tallyFill").onclick=function(){var c=0;tallyKeys().forEach(k=>{var el=$("f_"+k.k),v=TY[k.k]||0;if(el&&v){el.value=v;c++}});$("tally").hidden=true;st.tallyUsed=c>0;};
 $("tallyReset").onclick=function(){TY={};tallySave();tallyOpen()};
 $("bShare").onclick=function(){var p=payload(false);if(navigator.share)navigator.share({text:JSON.stringify(p)})};
 $("bDay").onclick=function(){saveFile("export.json",JSON.stringify(payload(false),null,2))};
 $("bAll").onclick=function(){saveFile("all.json",JSON.stringify(payload(true),null,2))};
 $("bCopy").onclick=function(){copyText(JSON.stringify(payload(false),null,2))};
 $("bPaste").onclick=function(){var t=$("pasteBox").value;extractObjs(t).forEach(o=>{merge(JSON.parse(o))});persist();renderList();phRender();$("pasteBox").value=""};
-anInit();load();tallyLoad();initAll();whoUI();stats();renderChips();renderForm();tick();setInterval(tick,1000);gpsStart();teamRender();
-// Agar member edition hai toh auto-select karlo
-if(CONFIG.edition === "member") {
-    st.who = CONFIG.members[0].name; // Pehla member apne aap select ho jayega
-    whoUI();
-    $("who").hidden = true;
-} else if(!st.who) {
-    showWho();
-}
+anInit();load();tallyLoad();initAll();stats();renderChips();renderForm();tick();setInterval(tick,1000);gpsStart();teamRender();
+
+// Agar member edition hai aur naam set nahi hai tabhi popup kholo
+if(CONFIG.edition!=="admin"&&!st.who) showWho();
 </script>
 </body>
 </html>
